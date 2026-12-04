@@ -354,6 +354,90 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
+                                <Border x:Name="AppSuggestionsSeparator"
+                                        Height="1"
+                                        Margin="20,0,20,0"
+                                        Background="{DynamicResource Brush.Separator}"
+                                        Visibility="Collapsed"/>
+
+                                <StackPanel x:Name="AppSuggestionsBlock"
+                                            Margin="10,8,10,10"
+                                            Visibility="Collapsed">
+                                    <TextBlock Text="APPS"
+                                               Margin="10,0,0,4"
+                                               FontFamily="Segoe UI Variable Text, Segoe UI"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.TextMuted}"/>
+                                    <ItemsControl x:Name="AppSuggestionsList"
+                                                  Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="10"
+                                                        Padding="10,7"
+                                                        Margin="0,0,0,2"
+                                                        Cursor="Hand"
+                                                        Tag="{Binding Index}"
+                                                        MouseLeftButtonUp="SuggestionItem_Click">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource Brush.ControlFill}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <DockPanel LastChildFill="True">
+                                                        <TextBlock DockPanel.Dock="Left"
+                                                                   Margin="0,0,10,0"
+                                                                   VerticalAlignment="Center"
+                                                                   FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                                   FontSize="14"
+                                                                   Text="&#xECAA;">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                            <Setter Property="Foreground" Value="#007AFF"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock DockPanel.Dock="Right"
+                                                                   VerticalAlignment="Center"
+                                                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource Brush.TextMuted}"
+                                                                   Text="Open ↵">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock VerticalAlignment="Center"
+                                                                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                                                                   FontSize="13"
+                                                                   FontWeight="Medium"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource Brush.TextPrimary}"
+                                                                   Text="{Binding Name}"/>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
                                 <ItemsControl x:Name="ArgSuggestionsList"
                                               Margin="10,10,10,10"
                                               Visibility="Collapsed"

@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using SlashBar.Modules;
+using SlashBar.Modules.Apps;
 
 namespace SlashBar;
 
@@ -10,10 +11,24 @@ public partial class MainWindow {
 
     private sealed record ArgSuggestion(string Value, string Description, bool IsSelected, int Index);
     private sealed record ModuleSuggestion(string Prefix, string Name, string Description, bool IsSelected, int Index);
+    private sealed record AppSuggestion(string Name, bool IsSelected, int Index);
 
     private bool _applyingCompletion;
     private IReadOnlyList<ArgCompletion> _argCompletions = Array.Empty<ArgCompletion>();
     private IReadOnlyList<IModule> _moduleCompletions = Array.Empty<IModule>();
+
+    private const int MaxTopLevelSuggestions = 5;
+    private const int MaxAppSuggestionsWithModules = 3;
+    private IReadOnlyList<AppEntry> _appCompletions = Array.Empty<AppEntry>();
+
+    // modules first, then apps: one shared index space
+    private int TopLevelCount => _moduleCompletions.Count + _appCompletions.Count;
+
+    private AppEntry? SelectedApp =>
+        _completionIndex >= _moduleCompletions.Count && _completionIndex < TopLevelCount
+            ? _appCompletions[_completionIndex - _moduleCompletions.Count]
+            : null;
+
     private int _completionIndex;
     private string _ghostSuffix = "";
     private bool _suggestionsOpen;
@@ -24,12 +39,14 @@ public partial class MainWindow {
 
         if (inArgMode) {
             _moduleCompletions = Array.Empty<IModule>();
+            _appCompletions = Array.Empty<AppEntry>();
             _argCompletions = _modules.SuggestArgumentCompletions(SearchBox.Text);
 
             if (_completionIndex >= _argCompletions.Count)
                 _completionIndex = 0;
 
             ModuleSuggestionsList.Visibility = Visibility.Collapsed;
+            AppSuggestionsBlock.Visibility = Visibility.Collapsed;
             ArgSuggestionsList.Visibility = Visibility.Visible;
             RefreshArgSuggestionsList();
             UpdateArgGhost();
@@ -45,25 +62,29 @@ public partial class MainWindow {
 
         _argCompletions = Array.Empty<ArgCompletion>();
 
-        var raw = SearchBox.Text.TrimStart();
-        if (raw.Contains(' ')) {
-            _moduleCompletions = Array.Empty<IModule>();
-            ClearGhost();
-            HideSuggestionsPanel();
-            return;
-        }
+        var raw = SearchBox.Text.Trim();
 
-        _moduleCompletions = _modules.Suggest(SearchBox.Text, max: 5);
+        // app names can contain spaces ("visual stu"), module prefixes can't
+        _moduleCompletions = raw.Contains(' ')
+            ? Array.Empty<IModule>()
+            : _modules.Suggest(SearchBox.Text, max: MaxTopLevelSuggestions);
 
-        if (_completionIndex >= _moduleCompletions.Count)
+        // apps get their own block: fewer rows when modules are also listed
+        var appSlots = _moduleCompletions.Count > 0
+            ? MaxAppSuggestionsWithModules
+            : MaxTopLevelSuggestions;
+        _appCompletions = raw.Length == 0
+            ? Array.Empty<AppEntry>()
+            : FuzzyMatcher.Search(raw, AppIndex.GetAll(), appSlots);
+
+        if (_completionIndex >= TopLevelCount)
             _completionIndex = 0;
 
         ArgSuggestionsList.Visibility = Visibility.Collapsed;
-        ModuleSuggestionsList.Visibility = Visibility.Visible;
         RefreshModuleSuggestionsList();
         UpdateModuleGhost();
 
-        if (_moduleCompletions.Count == 0) {
+        if (TopLevelCount == 0) {
             HideSuggestionsPanel();
             return;
         }
@@ -77,12 +98,24 @@ public partial class MainWindow {
             .ToList();
     }
 
+    // refreshes both top-level blocks: modules (top) and apps (bottom)
     private void RefreshModuleSuggestionsList() {
         ModuleSuggestionsList.ItemsSource = _moduleCompletions
             .Select((m, i) => new ModuleSuggestion(m.Prefix, m.Name, m.Description, i == _completionIndex, i))
             .ToList();
-    }
 
+        var offset = _moduleCompletions.Count;
+        AppSuggestionsList.ItemsSource = _appCompletions
+            .Select((a, i) => new AppSuggestion(a.Name, offset + i == _completionIndex, offset + i))
+            .ToList();
+
+        var hasModules = _moduleCompletions.Count > 0;
+        var hasApps = _appCompletions.Count > 0;
+
+        ModuleSuggestionsList.Visibility = hasModules ? Visibility.Visible : Visibility.Collapsed;
+        AppSuggestionsBlock.Visibility = hasApps ? Visibility.Visible : Visibility.Collapsed;
+        AppSuggestionsSeparator.Visibility = hasModules && hasApps ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void SuggestionItem_Click(object sender, MouseButtonEventArgs e) {
         if (sender is not FrameworkElement { Tag: int index })
@@ -223,22 +256,31 @@ public partial class MainWindow {
     }
 
     private void UpdateModuleGhost() {
-        if (_moduleCompletions.Count == 0) {
+        if (TopLevelCount == 0) {
             ClearGhost();
             return;
         }
 
-        if (_completionIndex >= _moduleCompletions.Count)
+        if (_completionIndex >= TopLevelCount)
             _completionIndex = 0;
 
-        var chosen = _moduleCompletions[_completionIndex];
         var token = SearchBox.Text.TrimStart();
+
+        if (SelectedApp is { } app) {
+            // ghost only when the name continues what was typed: "vis" → "ual Studio Code"
+            if (app.Name.StartsWith(token, StringComparison.OrdinalIgnoreCase))
+                SetGhostSuffix(app.Name, token);
+            else
+                ClearGhost();
+            return;
+        }
+
         if (token.Contains(' ')) {
             ClearGhost();
             return;
         }
 
-        SetGhostSuffix(chosen.Prefix, token);
+        SetGhostSuffix(_moduleCompletions[_completionIndex].Prefix, token);
     }
 
     private void SetGhostSuffix(string completion, string token) {
@@ -280,12 +322,12 @@ public partial class MainWindow {
             return true;
         }
 
-        if (_moduleCompletions.Count <= 1)
+        if (TopLevelCount <= 1)
             return false;
 
         _completionIndex = reverse
-            ? (_completionIndex - 1 + _moduleCompletions.Count) % _moduleCompletions.Count
-            : (_completionIndex + 1) % _moduleCompletions.Count;
+            ? (_completionIndex - 1 + TopLevelCount) % TopLevelCount
+            : (_completionIndex + 1) % TopLevelCount;
 
         RefreshModuleSuggestionsList();
         UpdateModuleGhost();
@@ -305,12 +347,19 @@ public partial class MainWindow {
             return true;
         }
 
-        if (_moduleCompletions.Count == 0)
+        if (TopLevelCount == 0)
             return false;
 
-        var module = _moduleCompletions[_completionIndex];
         var raw = SearchBox.Text.TrimStart();
         var leadingWs = SearchBox.Text[..(SearchBox.Text.Length - raw.Length)];
+
+        if (SelectedApp is { } app) {
+            // "vsc" → "Visual Studio Code"
+            ApplyText(leadingWs + app.Name);
+            return true;
+        }
+
+        var module = _moduleCompletions[_completionIndex];
 
         // "ge" → "gen" (no space)
         ApplyText(leadingWs + module.Prefix);

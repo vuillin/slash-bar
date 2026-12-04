@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Input;
 using SlashBar.Modules;
+using SlashBar.Modules.Apps;
 
 namespace SlashBar;
 
@@ -55,8 +56,21 @@ public partial class MainWindow : Window {
         };
     }
 
-    private void SubmitCommand() =>
+    private void SubmitCommand() {
+        // Enter runs the highlighted line
+        if (SelectedApp is { } app) {
+            LaunchApp(app);
+            return;
+        }
+
+        // a module is highlighted but not fully typed ("ca") → complete it, like Tab
+        if (_moduleCompletions.Count > 0 && !_modules.TryResolve(SearchBox.Text, out _, out _)) {
+            AcceptCompletion();
+            return;
+        }
+
         ExecuteShortcut(SearchBox.Text);
+    }
 
     private async void ExecuteShortcut(string command) {
         try {
@@ -64,18 +78,32 @@ public partial class MainWindow : Window {
             if (!ok)
                 return;
 
-            _commandHistory.Add(command);
-
-            if (result.Kind == ModuleResultKind.Success)
-                AppToast.ShowSuccess(result.Message, result.Detail, result.DurationMs ?? 1600);
-            else if (result.Kind == ModuleResultKind.Fail)
-                AppToast.ShowError(result.Message);
-
-            AnimateClose();
+            ShowResult(command, result);
         }
         catch (Exception ex) {
             AppToast.ShowError(ex.Message);
             AnimateClose();
         }
+    }
+
+    private void LaunchApp(AppEntry app) {
+        try {
+            ShowResult(app.Name, AppLauncher.Launch(app));
+        }
+        catch (Exception ex) {
+            AppToast.ShowError(ex.Message);
+            AnimateClose();
+        }
+    }
+
+    private void ShowResult(string historyEntry, ModuleResult result) {
+        _commandHistory.Add(historyEntry);
+
+        if (result.Kind == ModuleResultKind.Success)
+            AppToast.ShowSuccess(result.Message, result.Detail, result.DurationMs ?? 1600);
+        else if (result.Kind == ModuleResultKind.Fail)
+            AppToast.ShowError(result.Message);
+
+        AnimateClose();
     }
 }
