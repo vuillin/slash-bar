@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Launch apps from the bar: type any part of an app name, its initials, or letters in order (`vsc` → Visual Studio Code) and press Enter; Start Menu shortcuts are indexed in the background at startup
+- App suggestions appear in their own "Apps" block under module suggestions; arrows, Tab, click and Enter select them
+- Microsoft Store apps (Calculator, Settings, Terminal…) are found too, via `shell:AppsFolder`
+- Apps documentation: [docs/modules/apps.md](docs/modules/apps.md)
+
+### Changed
+
+- Enter runs the highlighted suggestion: an app opens directly; a partially typed module (`ca`) completes to its prefix like Tab
+- Unknown input shows a "No app found" toast instead of doing nothing
+
 ## [1.6.1] - 2026-09-17
 
 ### Fixed

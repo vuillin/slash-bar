@@ -2,6 +2,7 @@
 
 | Prefix | Module | Documentation |
 |--------|--------|---------------|
+| *(none)* | App launcher | [apps.md](modules/apps.md) |
 | `web` | Web search | [web.md](modules/web.md) |
 | `gen` | Generator | [gen.md](modules/gen.md) |
 | `doc` | Documentation | [doc.md](modules/doc.md) |
