@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+
 ### Added
 
 - Launch apps from the bar: type any part of an app name, its initials, or letters in order (`vsc` → Visual Studio Code) and press Enter; Start Menu shortcuts are indexed in the background at startup
@@ -168,7 +170,8 @@ First public release.
 - Dev launcher (`run.ps1`) uses `dotnet` from PATH / `DOTNET_ROOT` instead of a machine-specific SDK path
 - Full English UI, module messages, and in-code comments
 
-[Unreleased]: https://github.com/vuillin/slash-bar/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/vuillin/slash-bar/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/vuillin/slash-bar/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/vuillin/slash-bar/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/vuillin/slash-bar/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/vuillin/slash-bar/compare/v1.5.0...v1.5.1
