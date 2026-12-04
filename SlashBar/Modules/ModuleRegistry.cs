@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using SlashBar.Modules.Apps;
 
 namespace SlashBar.Modules;
 
@@ -107,11 +108,17 @@ public sealed class ModuleRegistry
     }
 
     public async Task<(bool ok, ModuleResult result)> TryExecuteAsync(string input) {
-        if (!TryResolve(input, out var module, out var argument))
+        if (TryResolve(input, out var module, out var argument)) {
+            var result = await module.ExecuteAsync(argument);
+            return (true, result);
+        }
+
+        // no module prefix matched → fall back to app search
+        var query = input.Trim();
+        if (query.Length == 0)
             return (false, ModuleResult.None);
 
-        var result = await module.ExecuteAsync(argument);
-        return (true, result);
+        return (true, AppLauncher.LaunchBest(query));
     }
 
     public bool TryResolve(string input, out IModule module, out string argument)

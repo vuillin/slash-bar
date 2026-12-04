@@ -19,6 +19,7 @@ public partial class App : System.Windows.Application {
         ThemeBook.StartWatching();
         base.OnStartup(e);
         _tray = new TrayIcon();
+        Task.Run(() => SlashBar.Modules.Apps.AppIndex.GetAll());
     }
 
     protected override void OnExit(ExitEventArgs e) {
