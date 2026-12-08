@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Crash journal at `%LocalAppData%\SlashBar\logs\crash.log`: catches UI-thread, AppDomain, and unobserved Task exceptions; keeps the app alive on UI errors (with a toast), flushes stores on a fatal crash, rotates the log at ~1 MB
+
 ## [1.7.0] - 2026-12-04
 
 ### Added
