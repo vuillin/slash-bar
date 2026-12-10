@@ -9,6 +9,7 @@ using SlashBar.Modules.Pin;
 using SlashBar.Modules.Calendar;
 using SlashBar.Modules.Settings;
 using SlashBar.Modules.Weather;
+using SlashBar.Modules.Native;
 
 namespace SlashBar;
 
@@ -20,6 +21,10 @@ public partial class App : System.Windows.Application {
     private const string InstanceMutexName = @"Local\SlashBar-5F3A9C2E-8B1D-4E7A-9C6F-2D4B8E1A7C30";
     private Mutex? _instanceMutex;
 
+    private const string ShowEventName = @"Local\SlashBar-Show-5F3A9C2E-8B1D-4E7A-9C6F-2D4B8E1A7C30";
+    private EventWaitHandle? _showEvent;
+    private RegisteredWaitHandle? _showWait;
+
     // anti-loop guard for UI errors (used by OnDispatcherUnhandledException)
     private int _uiErrorCount;
     private DateTime _uiErrorWindowStart;
@@ -28,10 +33,18 @@ public partial class App : System.Windows.Application {
         RegisterCrashHandlers(); // first: also covers ThemeBook, TrayIcon, ...
 
         if (!TryClaimSingleInstance()) {
+            NativeMethods.AllowSetForegroundWindow(NativeMethods.AsfwAny);
+            if (EventWaitHandle.TryOpenExisting(ShowEventName, out var show)) {
+                using (show)
+                    show.Set();
+            }
+
             StartupUri = null;
             Shutdown();
             return;
         }
+
+        ListenForShowRequests();
 
         ThemeBook.Apply();
         ThemeBook.StartWatching();
@@ -54,6 +67,9 @@ public partial class App : System.Windows.Application {
         ClipboardHistory.Watcher.Stop();
         ColorPanelWindow.Shutdown();
         FlushStores();
+
+        _showWait?.Unregister(null);
+        _showEvent?.Dispose();
 
         _instanceMutex.ReleaseMutex();
         _instanceMutex.Dispose();
@@ -79,6 +95,19 @@ public partial class App : System.Windows.Application {
         _instanceMutex.Dispose();
         _instanceMutex = null;
         return false;
+    }
+
+    private void ListenForShowRequests() {
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        _showWait = ThreadPool.RegisterWaitForSingleObject(
+            _showEvent,
+            (_, _) => Dispatcher.InvokeAsync(() => {
+                if (MainWindow is MainWindow bar)
+                    bar.ShowBar();
+            }),
+            null,
+            Timeout.Infinite,
+            executeOnlyOnce: false);
     }
 
     /// <summary>UI thread: almost every error lands here. We can keep the app alive.</summary>
