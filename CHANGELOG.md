@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Crash journal at `%LocalAppData%\SlashBar\logs\crash.log`: catches UI-thread, AppDomain, and unobserved Task exceptions; keeps the app alive on UI errors (with a toast), flushes stores on a fatal crash, rotates the log at ~1 MB
+- Single-instance guard: a second SlashBar exits instead of stacking another process
+- Relaunching SlashBar (shortcut, Start Menu, …) shows the existing bar instead of doing nothing
 
 ## [1.7.0] - 2026-12-04
 
