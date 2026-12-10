@@ -16,12 +16,22 @@ public partial class App : System.Windows.Application {
 
     private TrayIcon? _tray;
 
+    // local = one instance per Windows session
+    private const string InstanceMutexName = @"Local\SlashBar-5F3A9C2E-8B1D-4E7A-9C6F-2D4B8E1A7C30";
+    private Mutex? _instanceMutex;
+
     // anti-loop guard for UI errors (used by OnDispatcherUnhandledException)
     private int _uiErrorCount;
     private DateTime _uiErrorWindowStart;
 
     protected override void OnStartup(StartupEventArgs e) {
         RegisterCrashHandlers(); // first: also covers ThemeBook, TrayIcon, ...
+
+        if (!TryClaimSingleInstance()) {
+            StartupUri = null;
+            Shutdown();
+            return;
+        }
 
         ThemeBook.Apply();
         ThemeBook.StartWatching();
@@ -31,6 +41,12 @@ public partial class App : System.Windows.Application {
     }
 
     protected override void OnExit(ExitEventArgs e) {
+
+        if (_instanceMutex is null) {
+            base.OnExit(e);
+            return;
+        }
+
         _tray?.Dispose();
 
         AwakeSession.Disable();
@@ -38,6 +54,10 @@ public partial class App : System.Windows.Application {
         ClipboardHistory.Watcher.Stop();
         ColorPanelWindow.Shutdown();
         FlushStores();
+
+        _instanceMutex.ReleaseMutex();
+        _instanceMutex.Dispose();
+
         base.OnExit(e);
     }
 
@@ -48,6 +68,17 @@ public partial class App : System.Windows.Application {
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+    }
+
+    /// <summary>True if we are the first SlashBar. False if one is already running.</summary>
+    private bool TryClaimSingleInstance() {
+        _instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out bool createdNew);
+        if (createdNew)
+            return true;
+
+        _instanceMutex.Dispose();
+        _instanceMutex = null;
+        return false;
     }
 
     /// <summary>UI thread: almost every error lands here. We can keep the app alive.</summary>
